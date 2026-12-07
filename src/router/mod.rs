@@ -4,6 +4,7 @@ use axum::routing::get;
 use serde::Serialize;
 
 use crate::clusters;
+use crate::namespace::namespaces_router;
 use crate::pod::pods_router;
 
 #[derive(Serialize)]
@@ -22,5 +23,6 @@ pub fn main_router() -> Router {
             "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
             pods_router(),
         )
+        .nest("/api/v1/clusters/{name}/namespaces", namespaces_router())
         .route("/healthz", get(health))
 }

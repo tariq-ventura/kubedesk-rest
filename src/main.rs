@@ -1,5 +1,6 @@
 mod clusters;
 mod helpers;
+mod namespace;
 mod pod;
 mod router;
 
