@@ -4,5 +4,6 @@ pub enum KubernetesError {
     Forbidden(String),
     NotFound(String),
     ConnectionFailed(String),
+    BadRequest(String),
     Internal(String),
 }

@@ -2,10 +2,10 @@ use axum::extract::Path;
 use axum::{Json, extract::State};
 use serde::Serialize;
 
+use crate::helpers::map_kubernetes_error::ApiError;
+use crate::helpers::map_kubernetes_error::map_kubernetes_error;
 use crate::namespace::domain::namespace::NamespaceSummary;
 use crate::namespace::presentation::AppState;
-use crate::helpers::map_kubernetes_error::map_kubernetes_error;
-use crate::helpers::map_kubernetes_error::ApiError;
 
 #[derive(Serialize)]
 pub(in crate::namespace) struct NamespaceResponse {

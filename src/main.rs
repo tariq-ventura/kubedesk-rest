@@ -1,7 +1,7 @@
 mod clusters;
 mod helpers;
-mod pod;
 mod namespace;
+mod pod;
 mod router;
 
 use tokio::net::TcpListener;

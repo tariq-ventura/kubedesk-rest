@@ -20,9 +20,10 @@ pub fn map_kubernetes_error(error: KubernetesError) -> ApiError {
         ),
 
         KubernetesError::Forbidden(_) => (
+            
             StatusCode::FORBIDDEN,
             axum::Json(ErrorResponse {
-                error: "No posee autorizacion para acceder a este contexto",
+                error: "No posee autorizacion para acceder a este recurso",
             }),
         ),
 
@@ -45,6 +46,13 @@ pub fn map_kubernetes_error(error: KubernetesError) -> ApiError {
                 }),
             )
         }
+
+        KubernetesError::BadRequest(_) => (
+            StatusCode::BAD_REQUEST,
+            axum::Json(ErrorResponse {
+                error: "Peticion invalida",
+            }),
+        ),
 
         KubernetesError::Internal(_) => {
             // TODO: devolver 500

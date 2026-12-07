@@ -3,7 +3,9 @@ use kube::ResourceExt;
 
 use crate::namespace::domain::namespace::NamespaceSummary;
 
-pub(in crate::namespace::infrastructure) fn map_namespace(namespace: &Namespace) -> NamespaceSummary {
+pub(in crate::namespace::infrastructure) fn map_namespace(
+    namespace: &Namespace,
+) -> NamespaceSummary {
     let status = namespace
         .status
         .as_ref()

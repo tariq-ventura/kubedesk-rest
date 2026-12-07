@@ -8,12 +8,16 @@ mod tests {
     use crate::helpers::kubernetes_errors::KubernetesError;
     use crate::pod::PodService;
     use crate::pod::application::pod::PodRepository;
+    use crate::pod::application::pod_logs::PodLogRepository;
+    use crate::pod::application::pod_logs::PodLogService;
     use crate::pod::domain::pod::PodSummary;
     use crate::pod::domain::pod_details::ContainerSummary;
     use crate::pod::domain::pod_details::PodDetails;
+    use crate::pod::domain::pod_logs::PodLogs;
     use crate::pod::pod_router;
 
     struct FakePodRepository;
+    struct FakePodLogsRepository;
 
     #[async_trait]
     impl PodRepository for FakePodRepository {
@@ -82,8 +86,48 @@ mod tests {
         }
     }
 
+    #[async_trait]
+    impl PodLogRepository for FakePodLogsRepository {
+        async fn get(
+            &self,
+            context: &str,
+            _namespace: &str,
+            pod_name: &str,
+            container: &str,
+        ) -> Result<PodLogs, KubernetesError> {
+            if context == "forbidden-context" {
+                return Err(KubernetesError::Forbidden(
+                    "contexto no autorizado".to_string(),
+                ));
+            }
+
+            if pod_name == "pod-inexistente" {
+                return Err(KubernetesError::NotFound(format!(
+                    "Pod {pod_name} no encontrado"
+                )));
+            }
+
+            if pod_name == "pod_forbidden" {
+                return Err(KubernetesError::Forbidden(format!(
+                    "No cuenta con permisos para acceder a logs del pod {pod_name}"
+                )));
+            }
+
+            let content = "Starting PHP-FPM\nReady to handle connections";
+
+            Ok(PodLogs {
+                container: container.to_string(),
+                pod_name: pod_name.to_string(),
+                content: content.to_string(),
+            })
+        }
+    }
+
     fn test_router() -> Router {
-        pod_router(PodService::new(Arc::new(FakePodRepository)))
+        pod_router(
+            PodService::new(Arc::new(FakePodRepository)),
+            PodLogService::new(Arc::new(FakePodLogsRepository)),
+        )
     }
 
     #[tokio::test]
@@ -162,7 +206,7 @@ mod tests {
 
         assert_eq!(
             body["error"],
-            "No posee autorizacion para acceder a este contexto"
+            "No posee autorizacion para acceder a este recurso"
         );
     }
 
@@ -223,5 +267,105 @@ mod tests {
         let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
 
         assert_eq!(body["error"], "Recurso no encontrado");
+    }
+
+    #[tokio::test]
+    async fn http_get_pod_logs_success(){
+        let app = Router::new().nest(
+            "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
+            test_router(),
+        );
+
+        let request = Request::builder()
+            .uri("/api/v1/clusters/gke-development/namespaces/wordpress/pods/wp-01/logs?container=wp")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app.oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::OK);
+
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+
+        let pod: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(pod["pod_name"], "wp-01");
+        assert_eq!(pod["container"], "wp");
+        assert_eq!(pod["content"], "Starting PHP-FPM\nReady to handle connections");
+    }
+
+    #[tokio::test]
+    async fn http_get_pod_logs_not_found(){
+        let app = Router::new().nest(
+            "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
+            test_router(),
+        );
+
+        let request = Request::builder()
+            .uri("/api/v1/clusters/gke-development/namespaces/wordpress/pods/pod-inexistente/logs?container=wp")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app.oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(body["error"], "Recurso no encontrado");
+    }
+
+    #[tokio::test]
+    async fn http_get_pod_logs_forbidden(){
+        let app = Router::new().nest(
+            "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
+            test_router(),
+        );
+
+        let request = Request::builder()
+            .uri("/api/v1/clusters/gke-development/namespaces/wordpress/pods/pod_forbidden/logs?container=wp")
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app.oneshot(request).await.unwrap();
+
+        assert_eq!(response.status(), StatusCode::FORBIDDEN);
+
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
+
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+
+        assert_eq!(body["error"], "No posee autorizacion para acceder a este recurso");
+    }
+
+    #[tokio::test]
+    async fn http_get_pod_logs_missing_container() {
+        let app = Router::new().nest(
+            "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
+            test_router(),
+        );
+
+        let request = Request::builder()
+            .uri(
+                "/api/v1/clusters/gke-development/\
+    namespaces/wordpress/pods/wp-01/logs"
+            )
+            .body(Body::empty())
+            .unwrap();
+
+        let response = app.oneshot(request).await.unwrap();
+
+        assert_eq!(
+            response.status(),
+            StatusCode::BAD_REQUEST
+        );
     }
 }

@@ -1,8 +1,8 @@
 use async_trait::async_trait;
 use std::sync::Arc;
 
-use crate::namespace::domain::namespace::NamespaceSummary;
 use crate::helpers::kubernetes_errors::KubernetesError;
+use crate::namespace::domain::namespace::NamespaceSummary;
 
 #[async_trait]
 pub(in crate::namespace) trait NamespaceRepository: Send + Sync {
@@ -19,7 +19,10 @@ impl NamespaceService {
         Self { repository }
     }
 
-    pub(in crate::namespace) async fn list(&self, context: &str) -> Result<Vec<NamespaceSummary>, KubernetesError> {
+    pub(in crate::namespace) async fn list(
+        &self,
+        context: &str,
+    ) -> Result<Vec<NamespaceSummary>, KubernetesError> {
         self.repository.list(context).await
     }
 }
