@@ -15,6 +15,6 @@ pub(in crate::namespace::infrastructure) fn map_namespace(
 
     NamespaceSummary {
         name: namespace.name_any(),
-        status: status,
+        status,
     }
 }

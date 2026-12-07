@@ -20,7 +20,6 @@ pub fn map_kubernetes_error(error: KubernetesError) -> ApiError {
         ),
 
         KubernetesError::Forbidden(_) => (
-            
             StatusCode::FORBIDDEN,
             axum::Json(ErrorResponse {
                 error: "No posee autorizacion para acceder a este recurso",

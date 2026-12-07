@@ -270,7 +270,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn http_get_pod_logs_success(){
+    async fn http_get_pod_logs_success() {
         let app = Router::new().nest(
             "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
             test_router(),
@@ -293,11 +293,14 @@ mod tests {
 
         assert_eq!(pod["pod_name"], "wp-01");
         assert_eq!(pod["container"], "wp");
-        assert_eq!(pod["content"], "Starting PHP-FPM\nReady to handle connections");
+        assert_eq!(
+            pod["content"],
+            "Starting PHP-FPM\nReady to handle connections"
+        );
     }
 
     #[tokio::test]
-    async fn http_get_pod_logs_not_found(){
+    async fn http_get_pod_logs_not_found() {
         let app = Router::new().nest(
             "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
             test_router(),
@@ -322,7 +325,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn http_get_pod_logs_forbidden(){
+    async fn http_get_pod_logs_forbidden() {
         let app = Router::new().nest(
             "/api/v1/clusters/{name}/namespaces/{namespace}/pods",
             test_router(),
@@ -343,7 +346,10 @@ mod tests {
 
         let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
 
-        assert_eq!(body["error"], "No posee autorizacion para acceder a este recurso");
+        assert_eq!(
+            body["error"],
+            "No posee autorizacion para acceder a este recurso"
+        );
     }
 
     #[tokio::test]
@@ -356,16 +362,13 @@ mod tests {
         let request = Request::builder()
             .uri(
                 "/api/v1/clusters/gke-development/\
-    namespaces/wordpress/pods/wp-01/logs"
+            namespaces/wordpress/pods/wp-01/logs",
             )
             .body(Body::empty())
             .unwrap();
 
         let response = app.oneshot(request).await.unwrap();
 
-        assert_eq!(
-            response.status(),
-            StatusCode::BAD_REQUEST
-        );
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
     }
 }
